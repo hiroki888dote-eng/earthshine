@@ -184,7 +184,7 @@ class App {
   }
   async noff() { if (this.nbusy) return; this.nbusy = true; try { await N.stop(S.ep); S.notify = false; S.ep = ''; save(); } catch (e) { console.warn(e); this.dialog('通知を止められませんでした', '通信がうまくいきませんでした。電波の良い所で、もう一度お試しください。', [['わかりました', null, 1]]); } this.nbusy = false; if (this.pnl === 'set') this.panel('set', true); }
   // 出発したときに、通知を使うか聞く。使っている人には聞かずに予定だけ伝える
-  nask() { if (S.notify) return this.nsync(); if (N.support() !== 'ok' || Notification.permission === 'denied') return; this.dialog('大事な場面を知らせますか', 'アプリを閉じていても、月面着陸などの少し前に通知が届きます。通知の宛先と場面の時刻だけを、知らせを送る係へ預けます。', [['知らせを受け取る', () => this.non(), 1], ['あとで', null]]); }
+  nask() { if (S.notify) return this.nsync(); if (N.support() !== 'ok' || Notification.permission === 'denied') return; this.dialog('大事な場面のお知らせ', 'アプリを閉じていても、月面着陸などの少し前に通知が届きます。通知の宛先と場面の時刻だけを、知らせを送る係へ預けます。', [['知らせを受け取る', () => this.non(), 1], ['あとで', null]]); }
   // 知らせの場面を開く。始まって5分以内なら今の様子を、過ぎていれば見直しを出す
   scene(k) { const id = N.PHASE_OF[k], p = id && this.m && this.w.ph.find((x) => x.id === id); if (!p) return; const n = Date.now(); if (n - p.t > 5 * 60e3 && n - p.t < 20 * DAY) this.replay(p.t - 15e3, { launch: 'ground' }[k], 1); else if (this.vt !== null) this.live(); else this.closePanel(); }
   nset(c) {
