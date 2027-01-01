@@ -1,0 +1,122 @@
+/* 見た目の設定。色はここの変数を変えると全体に効く */
+:root{ --ink:#eef0f3; --sub:#a9b0bb; --dim:#737b88; --gold:#e6c88f; --line:#ffffff24; --pane:#0a0d14e6; --glass:#0a0d1499; --warn:#e9a27a; --mincho:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif; --goth:"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
+ --t:env(safe-area-inset-top,0px); --b:env(safe-area-inset-bottom,0px); --l:env(safe-area-inset-left,0px); --r:env(safe-area-inset-right,0px) }
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.65 var(--goth);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{pointer-events:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;min-height:44px}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+h1,h2,h3{font-family:var(--mincho);font-weight:600;letter-spacing:.06em;margin:0;line-height:1.4}
+.num{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+/* 読みこみ中 */
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#04060a;transition:opacity 1.2s;z-index:50}
+/* アプリ名は英語2行なので、字の間はせまめにする */
+#load h1{font-size:34px;letter-spacing:.06em;line-height:1.25;text-align:center}
+h1 small{display:block;font-size:.42em;letter-spacing:.08em;font-weight:500;margin-top:.15em}
+#load p{margin:0;color:var(--sub);font-size:13px;min-height:1.6em}
+#load.off{opacity:0;pointer-events:none}
+.moonload{width:74px;height:74px}.moonload circle{fill:#1a1e26}.moonload path{fill:#e9e4d6}
+/* 押せる部品 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:0 18px;background:#ffffff10}
+.btn:hover{background:#ffffff1c}
+.btn.main{background:var(--gold);color:#17130a;border-color:transparent;font-weight:700}
+.btn.main:hover{background:#f2d8a4}
+.btn.txt{border:0;background:none;color:var(--sub);text-decoration:underline;text-underline-offset:4px;padding:0 8px}
+/* 表紙と計画 */
+.plan{position:absolute;left:calc(var(--l) + 5vw);top:0;bottom:0;width:min(440px,90vw);display:flex;flex-direction:column;justify-content:center;gap:18px;padding:calc(var(--t) + 20px) 0 calc(var(--b) + 20px)}
+.plan .ttl h1{font-size:clamp(40px,5.2vw,64px);letter-spacing:.03em;line-height:1.15}
+.plan .ttl p{margin:8px 0 0;color:var(--sub);font-family:var(--mincho);letter-spacing:.08em}
+.sheet{background:var(--pane);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.form,.panel .body{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+.form{padding:20px;display:grid;gap:16px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch}
+.f label,.f .lb{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
+.f select,.f input[type=datetime-local]{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:#121722;padding:0 12px;color-scheme:dark}
+.f small{display:block;color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.55}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;padding:0 10px;color:var(--sub);white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:#ffffff1c;color:var(--ink);font-weight:600}
+.days{display:grid;grid-template-columns:repeat(14,1fr);gap:3px}
+.days button{min-height:52px;border-radius:7px;background:#121722;font-size:11px;line-height:1.3;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.days i{width:10px;height:10px;border-radius:50%;background:#39404d}
+.days .lit i{background:var(--gold)}
+.days button[aria-pressed=true]{outline:1.5px solid var(--gold);color:var(--ink)}
+.rows{margin:0;display:grid;gap:0}
+.rows>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #ffffff14}
+.rows dt{color:var(--sub);flex:none}.rows dd{margin:0;text-align:right}
+.acts{display:flex;gap:10px;flex-wrap:wrap}.acts .main{flex:1}
+/* 飛行中の画面 */
+.hud{position:absolute;left:calc(var(--l) + 18px);top:calc(var(--t) + 14px);max-width:min(440px,calc(100vw - 100px));pointer-events:none!important;text-shadow:0 1px 6px #000c,0 0 2px #000}
+.hud h2{font-size:clamp(20px,2.6vw,28px)}
+.hud p{margin:4px 0 0;font-size:13.5px;color:#d3d8df;line-height:1.6}
+.hud .next{color:var(--gold)}
+.side{position:absolute;right:calc(var(--r) + 10px);top:calc(var(--t) + 10px);display:flex;flex-direction:column;gap:4px}
+.ic{width:62px;height:48px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--glass)}
+.ic:hover{background:#1a2130cc}.ic[aria-pressed=true]{color:var(--gold)}
+.ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ic span{font-size:10px;line-height:1.2;white-space:nowrap;color:var(--sub)}
+.bot{position:absolute;left:0;right:0;bottom:calc(var(--b) + 14px);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none!important}
+.bot>*{pointer-events:auto}
+.views{display:flex;background:var(--glass);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.views button{padding:0 20px;min-height:48px;color:var(--sub)}
+.views button[aria-pressed=true]{color:var(--ink);background:#ffffff1f;font-weight:600}
+.mini{display:flex;gap:2px;background:var(--glass);border-radius:10px;overflow:hidden;font-size:13px;align-items:center}
+.mini em{font-style:normal;color:var(--dim);padding:0 4px 0 12px}
+.mini button{padding:0 14px;min-height:40px;color:var(--sub)}.mini button[aria-pressed=true]{color:var(--gold)}
+.tele{position:absolute;left:calc(var(--l) + 18px);bottom:calc(var(--b) + 16px);background:var(--glass);border-radius:12px;padding:10px 16px 12px;min-width:236px;font-size:13px;pointer-events:none!important}
+.tele div{display:flex;justify-content:space-between;gap:18px;line-height:1.85}.tele b{font-weight:500;color:var(--sub)}
+.replay{display:flex;align-items:center;gap:4px;background:var(--pane);border:1px solid #e6c88f66;border-radius:12px;padding:2px 6px 2px 14px;font-size:13px;flex-wrap:wrap;justify-content:center}
+.replay b{color:var(--gold);font-weight:600;margin-right:6px}
+.replay button{padding:0 11px;min-height:40px;color:var(--sub);border-radius:8px}.replay button[aria-pressed=true]{color:var(--ink);background:#ffffff1f}
+.replay .now{color:var(--gold)}
+.toast{position:absolute;left:50%;top:17%;transform:translateX(-50%);text-align:center;pointer-events:none!important;opacity:0;transition:opacity .9s;text-shadow:0 2px 14px #000,0 0 3px #000;width:min(640px,90vw)}
+.toast.on{opacity:1}.toast h2{font-size:clamp(26px,4vw,42px);letter-spacing:.16em}.toast p{margin:8px 0 0;color:#dfe3e8}
+.hint{position:absolute;left:50%;bottom:calc(var(--b) + 132px);transform:translateX(-50%);font-size:13px;color:#dde1e7;background:var(--glass);padding:7px 16px;border-radius:9px;transition:opacity .8s;pointer-events:none!important;text-align:center;max-width:88vw}
+/* 開く画面 */
+.panel{position:absolute;right:calc(var(--r) + 82px);top:calc(var(--t) + 10px);bottom:calc(var(--b) + 14px);width:min(470px,calc(100vw - 100px));display:flex;flex-direction:column;overflow:hidden}
+.panel.wide{width:min(860px,calc(100vw - 100px))}
+.panel header{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 20px;border-bottom:1px solid var(--line)}
+.panel header h2{font-size:19px}.panel header button{width:44px;font-size:22px;color:var(--sub)}
+.panel .body{overflow:auto;padding:18px 20px 26px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1;user-select:text;-webkit-user-select:text}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:14px 1fr auto;gap:12px;padding:0 0 4px;position:relative}
+.tl li::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid var(--dim);margin-top:9px;justify-self:center;background:#0a0d14;z-index:1}
+.tl li::after{content:"";position:absolute;left:6.5px;top:14px;bottom:-14px;width:1px;background:var(--line)}
+.tl li:last-child::after{display:none}
+.tl .done::before{background:var(--sub);border-color:var(--sub)}.tl .cur::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px #e6c88f33}
+.tl .cur strong{color:var(--gold)}.tl strong{font-weight:600}.tl small{display:block;color:var(--dim);font-size:12.5px}
+.tl button{color:var(--sub);font-size:13px;padding:0 10px;border-radius:8px}.tl button:hover{background:#ffffff14;color:var(--ink)}
+.map{position:relative;flex:1;min-height:0}.map canvas{position:absolute;touch-action:none}
+.art h3{margin:26px 0 8px;font-size:18px;color:var(--gold)}.art h3:first-child{margin-top:0}
+.art p{margin:0 0 12px;line-height:1.85}.art img{width:100%;border-radius:10px;display:block;margin:4px 0 12px}
+.art table{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 14px}.art td{padding:7px 4px;border-bottom:1px solid #ffffff14;vertical-align:top}.art td:first-child{color:var(--sub);width:36%}
+.art a{color:var(--gold)}.art .note{color:var(--sub);font-size:13.5px;border-top:1px solid var(--line);padding-top:12px}
+.sets{display:grid;gap:18px}.sets .lb{color:var(--sub);font-size:13px;margin-bottom:6px}
+.sets input[type=range]{width:100%;accent-color:var(--gold);height:32px}
+/* 月面散歩 */
+.wk .tele{bottom:auto;top:calc(var(--t) + 168px)}
+.stick{position:absolute;left:calc(var(--l) + 26px);bottom:calc(var(--b) + 92px);width:124px;height:124px;border-radius:50%;border:1.5px solid #ffffff40;background:#0a0d1455;touch-action:none}
+.stick i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:#ffffff66}
+.eva{position:absolute;right:calc(var(--r) + 18px);bottom:calc(var(--b) + 92px);display:grid;gap:10px}
+.eva button{width:78px;height:62px;border-radius:14px;background:var(--glass);border:1px solid #ffffff30;font-size:13.5px}
+.visor{position:absolute;inset:0;pointer-events:none!important;background:radial-gradient(ellipse 74% 82% at 50% 48%,transparent 84%,#0006 93%,#000d 100%)}
+.hide .hud,.hide .side,.hide .bot,.hide .tele,.hide .eva,.hide .stick,.hide .hint{display:none}
+.dlg{position:absolute;inset:0;display:grid;place-items:center;background:#0008;z-index:20}
+.dlg>div{width:min(480px,92vw);max-height:90vh;overflow:auto;padding:26px}
+.dlg h2{font-size:24px;margin-bottom:10px}.dlg p{margin:0 0 14px;color:#d3d8df}
+/* せまい画面（スマホ） */
+@media(max-width:720px){
+ .plan{left:0;right:0;width:auto;justify-content:flex-end;gap:12px;padding:0}
+ .plan .ttl{padding:0 22px;text-shadow:0 2px 12px #000}.plan .ttl h1{font-size:38px}.plan .ttl p{margin-top:2px;font-size:14px}
+ .plan .sheet{border-radius:18px 18px 0 0;border-width:1px 0 0}.form{max-height:66vh;padding-bottom:calc(var(--b) + 20px)}
+ .hud p.d{display:none}.tele{left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 122px);min-width:min(320px,90vw)}
+ .panel,.panel.wide{left:0;right:0;width:auto;bottom:0;top:auto;height:min(76vh,680px);border-radius:18px 18px 0 0;border-width:1px 0 0}.panel .body{padding-bottom:calc(var(--b) + 26px)}
+ .views button{padding:0 16px}.stick{bottom:calc(var(--b) + 128px)}.eva{bottom:calc(var(--b) + 128px)}.rep .stick,.rep .eva{bottom:calc(var(--b) + 138px)}.replay{flex-wrap:nowrap;padding:2px 4px 2px 10px;gap:0}.replay button{padding:0 9px;white-space:nowrap}.replay b{white-space:nowrap;margin-right:2px}
+}
+@media(max-height:480px){.hud p.d{display:none}.hint{display:none}.stick{width:104px;height:104px;bottom:calc(var(--b) + 20px)}.stick i{left:27px;top:27px}.eva{bottom:calc(var(--b) + 14px);right:calc(var(--r) + 66px)}.side{flex-wrap:wrap;height:calc(100vh - 20px);flex-direction:column}.ic{width:42px;height:42px;min-height:0}.plan{justify-content:flex-start}.plan .ttl{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
