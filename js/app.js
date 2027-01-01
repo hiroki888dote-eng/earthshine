@@ -1,6 +1,7 @@
 // ============================================================
 // app.js … 画面のボタンや文字、旅の保存、時間の進め方をまとめる「司令塔」
-//   ・出発時刻はこの端末の中（localStorage）に保存する。外へは送らない
+//   ・出発時刻はこの端末の中（localStorage）に保存する。
+//     外へ送るのは「旅の知らせ」を使うときだけ（notify.js）
 //   ・ふだんは「本当の今の時刻」で動く。見直し・予行演習のときだけ別の時刻を表示する
 // ============================================================
 import { Engine } from './engine.js';
@@ -11,10 +12,11 @@ import { OrbitMap } from './map.js';
 import { Sound } from './sound.js';
 import { ZUKAN } from './zukan.js';
 import { PLANET_JP } from './sky.js';
+import * as N from './notify.js';
 
 const $ = (s, r = document) => r.querySelector(s), KEY = 'tsukitabi.v1', HOUR = 3600e3, DAY = 24 * HOUR, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
-const S = Object.assign({ q: 'auto', sound: true, labels: false, live: true, trip: null, last: 0, hints: {} }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const S = Object.assign({ q: 'auto', sound: true, labels: false, live: true, trip: null, last: 0, hints: {}, notify: false, ep: '' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 保存できなくても動かす */ } };
 
 // ---- 日付や数字を読みやすくする道具 ----
@@ -38,6 +40,8 @@ class App {
     if (S.live) import('./clouds.js').then((m) => m.liveClouds(Date.now(), 'tex/earth_day_4k.jpg')).then((r) => { if (r) { this.liveDay = r.day; this.w.earth.u.uLive.value = r.tex; this.liveOK = true; } }).catch(() => {});
     this.last = performance.now(); requestAnimationFrame((t) => this.loop(t)); setTimeout(() => $('#load').classList.add('off'), 350);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    // 通知を押して開いたときは、その場面へ。開くたびに、係が覚えている予定も合わせ直す
+    navigator.serviceWorker?.addEventListener('message', (e) => this.scene(e.data?.scene)); const sc = /^#scene=(\w+)/.exec(location.hash); if (sc) { history.replaceState(null, '', location.pathname); this.scene(sc[1]); } this.nsync();
   }
   // いま表示している時刻
   now() { return this.vt ?? Date.now(); }
@@ -85,7 +89,7 @@ class App {
     const b = $('#mk'); b.disabled = true; b.textContent = '軌道を計算しています…'; await new Promise((r) => setTimeout(r, 60)); let m; try { m = buildMission({ launchMs: Math.round(launch / 1000) * 1000, siteId: d.siteId, stayDays: d.stay }); } catch (e) { console.error(e); b.disabled = false; b.textContent = '飛行計画を作る'; return this.note(f, 'この日時では道すじが見つかりませんでした。時刻を少しずらしてください。'); }
     const e = m.ev, i = m.info, lit = this.baseSun(e.land), ph = Math.round((1 + Math.cos(V.angle(V.mul(V.norm(moonPos(e.land)), 1), V.norm(sunPos(e.land))))) / 2 * 100); const tz = i.site.tz, same = i.home.id === i.site.id;
     f.innerHTML = `<h2>飛行計画</h2><dl class="rows"><div><dt>出発</dt><dd>${dt(e.launch)}<br><small>${i.site.name}・現地 ${dt(e.launch, tz)}</small></dd></div><div><dt>飛び立つ方角</dt><dd>${dirName(i.azimuth)}（${Math.round(i.azimuth)}度）</dd></div><div><dt>月へ出発</dt><dd>${dt(e.tli)}</dd></div><div><dt>月面着陸</dt><dd>${dt(e.land)}<br><small>出発から ${span(e.land - e.launch)}</small></dd></div><div><dt>着いたときの基地</dt><dd>${lit > .5 ? '日が当たっている（低い太陽）' : '月の夜（灯りと地球の光）'}<br><small>${this.earthNote(e) || `空の地球は ${ph}% 光って見える`}</small></dd></div><div><dt>月を離れる</dt><dd>${dt(e.ascent)}</dd></div><div><dt>地球へ帰還</dt><dd>${dt(e.home)}<br><small>${i.home.name}${same ? '' : '（この日程では出発地に届かないため）'}</small></dd></div><div><dt>全部で</dt><dd>${span(e.home - e.launch)}</dd></div></dl><div class="acts"><button class="btn main" id="go">この計画で出発する</button><button class="btn" id="bk">選び直す</button></div><small style="color:var(--dim)">出発すると、アプリを閉じていても旅は実際の時間で進みます。</small>`; f.scrollTop = 0;
-    $('#bk', f).onclick = () => this.title(); $('#go', f).onclick = () => { if (m.launchMs < Date.now() + 5e3) return this.title(); S.trip = { launchMs: m.launchMs, siteId: m.siteId, stay: m.stayDays }; S.last = Date.now(); save(); this.board(S.trip, false, m); };
+    $('#bk', f).onclick = () => this.title(); $('#go', f).onclick = () => { if (m.launchMs < Date.now() + 5e3) return this.title(); S.trip = { launchMs: m.launchMs, siteId: m.siteId, stay: m.stayDays }; S.last = Date.now(); save(); this.board(S.trip, false, m); this.nask(); };
   }
   note(f, t) { let n = $('.er', f); if (!n) { n = el('p', 'er'); n.setAttribute('role', 'alert'); n.style.cssText = 'color:var(--warn);margin:0;font-size:14px'; f.append(n); } n.textContent = t; }
 
@@ -162,9 +166,36 @@ class App {
   p_set(b) {
     b.innerHTML = '<div class="sets"></div>'; const c = b.firstChild, seg = (label, opts, cur, fn, note) => { const d = el('div', '', `<div class="lb">${label}</div>`), s = el('div', 'seg'); for (const [k, n] of opts) { const x = el('button', '', n); x.setAttribute('aria-pressed', k === cur); x.onclick = () => { [...s.children].forEach((y) => y.setAttribute('aria-pressed', y === x)); fn(k); save(); }; s.append(x); } d.append(s); if (note) d.append(el('small', '', note)); c.append(d); };
     seg('音', [[true, '出す'], [false, '消す']], S.sound, (v) => { S.sound = this.snd.on = v; this.snd.start(); }, '宇宙では空気がないため、船の外からの視点は無音です。'); seg('画質', [['auto', '自動'], ['high', '高い'], ['low', '軽い']], S.q, (v) => { S.q = v; save(); location.reload(); }, '変えると読みこみ直します。旅は続きます。'); seg('地球の雲', [[true, '最近の実際の雲'], [false, '内蔵の雲']], S.live, (v) => { S.live = v; save(); if (!v) { this.liveOK = false; } else location.reload(); }, this.liveDay ? `いまは ${this.liveDay} の衛星写真の雲です（NASA GIBS）。` : 'NASAの公開データを読みこみます。つながらないときは内蔵の雲を使います。');
+    this.nset(c);
     if (this.m) { const d = el('div', 'acts'), x = el('button', 'btn', Date.now() > this.m.ev.home ? '新しい旅へ' : 'この旅をやめる'); x.onclick = () => { if (Date.now() > this.m.ev.home) return this.reset(); this.dialog('この旅をやめますか', '最初の画面にもどり、新しい旅を計画できます。今の旅の続きには戻れません。', [['旅を続ける', null, 1], ['旅をやめる', () => this.reset()]]); }; d.append(x); c.append(d); }
   }
-  reset() { S.trip = null; save(); this.vt = null; this.closePanel(); this.title(); }
+  // ============================================================
+  // 旅の知らせ（くわしい仕組みは notify.js）
+  // ============================================================
+  nev() { return this.m && S.trip ? N.eventsOf(this.m.ev) : []; }
+  // いまの旅の予定を係へ伝え直す。通知を使っていなければ何もしない
+  async nsync() { clearTimeout(this.nt); if (!S.notify) return; try { const r = await N.sync(this.nev(), S.ep); if (r.ng) { S.notify = false; S.ep = ''; } else { S.ep = r.ep; this.nerr = false; } save(); } catch (e) { console.warn(e); this.nerr = true; this.nt = setTimeout(() => this.nsync(), 60e3); } if (this.pnl === 'set') this.panel('set', true); }
+  // 通知を始める。成功したら true
+  async non() {
+    if (this.nbusy) return; this.nbusy = true; let r; try { r = await N.start(this.nev(), S.ep); } catch (e) { console.warn(e); r = { ng: 'net' }; } this.nbusy = false;
+    if (!r.ng) { S.notify = true; S.ep = r.ep; this.nerr = false; save(); this.toast('旅の知らせを始めました', r.test >= 200 && r.test < 300 ? 'お試しの通知を送りました。数秒で届きます。' : ''); }
+    else this.dialog('通知を始められませんでした', { denied: 'この端末で、Earthshineの通知が止められています。端末の「設定」の「通知」でEarthshineを選び、通知を許可してから、もう一度お試しください。', asked: '通知が許可されませんでした。使いたくなったら「設定」の「旅の知らせ」から始められます。' }[r.ng] || '通信がうまくいきませんでした。少し待って、「設定」の「旅の知らせ」からもう一度お試しください。', [['わかりました', null, 1]]);
+    if (this.pnl === 'set') this.panel('set', true); return !r.ng;
+  }
+  async noff() { if (this.nbusy) return; this.nbusy = true; try { await N.stop(S.ep); S.notify = false; S.ep = ''; save(); } catch (e) { console.warn(e); this.dialog('通知を止められませんでした', '通信がうまくいきませんでした。電波の良い所で、もう一度お試しください。', [['わかりました', null, 1]]); } this.nbusy = false; if (this.pnl === 'set') this.panel('set', true); }
+  // 出発したときに、通知を使うか聞く。使っている人には聞かずに予定だけ伝える
+  nask() { if (S.notify) return this.nsync(); if (N.support() !== 'ok' || Notification.permission === 'denied') return; this.dialog('大事な場面を知らせますか', 'アプリを閉じていても、月面着陸などの少し前に通知が届きます。通知の宛先と場面の時刻だけを、知らせを送る係へ預けます。', [['知らせを受け取る', () => this.non(), 1], ['あとで', null]]); }
+  // 知らせの場面を開く。始まって5分以内なら今の様子を、過ぎていれば見直しを出す
+  scene(k) { const id = N.PHASE_OF[k], p = id && this.m && this.w.ph.find((x) => x.id === id); if (!p) return; const n = Date.now(); if (n - p.t > 5 * 60e3 && n - p.t < 20 * DAY) this.replay(p.t - 15e3, { launch: 'ground' }[k], 1); else if (this.vt !== null) this.live(); else this.closePanel(); }
+  nset(c) {
+    const d = el('div', '', '<div class="lb">旅の知らせ（通知）</div>'), sp = N.support(), t = (x) => d.append(el('small', '', x));
+    if (sp === 'ok') {
+      const s = el('div', 'seg'); for (const [on, n] of [[true, '受け取る'], [false, '受け取らない']]) { const x = el('button', '', n); x.setAttribute('aria-pressed', S.notify === on); x.onclick = () => { if (on) this.non(); else if (S.notify) this.noff(); }; s.append(x); } d.append(s);
+      t(this.nerr ? '知らせを送る係につながりません。1分ごとにつなぎ直しています。' : S.notify ? '打上げ、月へ出発、月の軌道、月面着陸、月を離れる、帰還の少し前に届きます。「受け取る」をもう一度押すと、お試しの通知が届きます。' : 'アプリを閉じていても、月面着陸などの少し前に通知が届きます。使うときだけ、通知の宛先と場面の時刻を、知らせを送る係へ預けます。やめるか旅が終わると消えます。');
+    } else t(sp === 'home' ? 'iPhoneやiPadでは、共有ボタンから「ホーム画面に追加」し、そのアイコンから開くと使えます（iOS 16.4以降）。旅の記録は別になるので、アイコンから開いて出発してください。' : 'この開き方では通知を使えません。「旅の予定」の「カレンダーに入れる」で、予定としてお知らせできます。');
+    c.append(d);
+  }
+  reset() { S.trip = null; save(); if (S.notify) { this.m = null; this.nsync(); } this.vt = null; this.closePanel(); this.title(); }
   dialog(t, p, bs) { const d = el('div', 'dlg', `<div class="sheet" role="alertdialog" aria-label="${t}"><h2>${t}</h2><div>${p.startsWith('<') ? p : `<p>${p}</p>`}</div><div class="acts"></div></div>`); for (const [n, f, m] of bs) { const b = el('button', 'btn' + (m ? ' main' : ''), n); b.onclick = () => { d.remove(); f?.(); }; $('.acts', d).append(b); } this.ui.append(d); $('.acts button', d).focus(); }
   finish() { if (!this.m || $('.dlg')) return; S.trip.seen = 1; save(); const e = this.m.ev, i = this.m.info; this.dialog('おかえりなさい', `<dl class="rows"><div><dt>旅の長さ</dt><dd>${span(e.home - e.launch)}</dd></div><div><dt>月にいた時間</dt><dd>${span(e.ascent - e.land)}</dd></div><div><dt>いちばん速かったとき</dt><dd>秒速 ${i.vEI.toFixed(2)}km</dd></div><div><dt>突入で感じた重さ</dt><dd>最大 ${i.entry.peakG.toFixed(1)}G</dd></div><div><dt>月面を歩いた距離</dt><dd>${Math.round(this.w.walker.dist)}m</dd></div></dl><p style="margin-top:14px">旅の場面は「旅の予定」からいつでも見直せます。</p>`, [['景色を見る', null, 1], ['新しい旅へ', () => this.reset()]]); }
 
