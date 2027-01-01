@@ -112,7 +112,7 @@ h1 small{display:block;font-size:.42em;letter-spacing:.08em;font-weight:500;marg
 /* せまい画面（スマホ） */
 @media(max-width:720px){
  .plan{left:0;right:0;width:auto;justify-content:flex-end;gap:12px;padding:0}
- .plan .ttl{padding:0 22px;text-shadow:0 2px 12px #000}.plan .ttl h1{font-size:38px}.plan .ttl p{margin-top:2px;font-size:14px}
+ .plan .ttl{padding:0 22px;text-shadow:0 2px 12px #000}.plan .ttl h1{font-size:38px}.plan .ttl p{margin-top:2px;font-size:14px;color:var(--ink);text-shadow:0 0 3px #000,0 0 8px #000,0 1px 14px #000}
  .plan .sheet{border-radius:18px 18px 0 0;border-width:1px 0 0}.form{max-height:66vh;padding-bottom:calc(var(--b) + 20px)}
  .hud p.d{display:none}.tele{left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 122px);min-width:min(320px,90vw)}
  .panel,.panel.wide{left:0;right:0;width:auto;bottom:0;top:auto;height:min(76vh,680px);border-radius:18px 18px 0 0;border-width:1px 0 0}.panel .body{padding-bottom:calc(var(--b) + 26px)}
